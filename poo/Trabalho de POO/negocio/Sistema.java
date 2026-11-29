@@ -1,6 +1,9 @@
 package negocio;
 
 import dados.*;
+import persistencia.AlunoDAO;
+import persistencia.CursoDAO;
+import persistencia.ProfessorDAO;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,6 +16,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class Sistema {
+    private final boolean persistenciaAtiva;
+    private final AlunoDAO alunoDAO = new AlunoDAO();
+    private final ProfessorDAO professorDAO = new ProfessorDAO();
+    private final CursoDAO cursoDAO = new CursoDAO();
     // Listas mantidas em memória (Etapa I)
     private final List<Curso> cursos = new ArrayList<>();
     private final List<Professor> professores = new ArrayList<>();
@@ -39,9 +46,21 @@ public class Sistema {
     private final RoundingMode modoArredondamento = RoundingMode.HALF_UP;
 
     public Sistema() {
+        this(false);
+    }
+
+    /** Inicializa o sistema carregando os cadastros persistidos no PostgreSQL. */
+    public Sistema(boolean persistenciaAtiva) {
+        this.persistenciaAtiva = persistenciaAtiva;
+        if (persistenciaAtiva) {
+            cursos.addAll(cursoDAO.listar());
+            professores.addAll(professorDAO.listar());
+            alunos.addAll(alunoDAO.listar());
+        }
     }
 
     public Sistema(BigDecimal taxaMulta, BigDecimal taxaJurosMensal, BigDecimal notaMinima, BigDecimal frequenciaMinima) {
+        this(false);
         if (taxaMulta != null) setTaxaMulta(taxaMulta);
         if (taxaJurosMensal != null) setTaxaJurosMensal(taxaJurosMensal);
         if (notaMinima != null) setNotaMinima(notaMinima);
@@ -95,6 +114,7 @@ public class Sistema {
             throw new RegraNegocioException("Carga horária total do curso deve ser maior que zero.");
         }
         cursos.add(curso);
+        if (persistenciaAtiva) cursoDAO.salvar(curso);
     }
 
     public Curso consultarCurso(String codigo) {
@@ -118,6 +138,7 @@ public class Sistema {
         existente.setCargaHorariaTotal(cursoAtualizado.getCargaHorariaTotal());
         existente.setDescricaoConteudo(cursoAtualizado.getDescricaoConteudo());
         existente.setMateriaisNecessarios(cursoAtualizado.getMateriaisNecessarios());
+        if (persistenciaAtiva) cursoDAO.salvar(existente);
     }
 
     public void removerCurso(String codigo) {
@@ -131,6 +152,7 @@ public class Sistema {
             throw new RegraNegocioException("RN12: Não é possível remover o curso pois há turmas vinculadas.");
         }
         cursos.remove(curso);
+        if (persistenciaAtiva) cursoDAO.excluir(codigo);
     }
 
     // ==========================================
@@ -157,6 +179,7 @@ public class Sistema {
             }
         }
         curso.adicionarModulo(modulo);
+        if (persistenciaAtiva) cursoDAO.salvar(curso);
     }
 
     public List<Modulo> consultarModulosCurso(String codigoCurso) {
@@ -183,6 +206,7 @@ public class Sistema {
             throw new RegraNegocioException("RN01: Já existe um professor cadastrado com o CPF '" + professor.getCpf() + "'.");
         }
         professores.add(professor);
+        if (persistenciaAtiva) professorDAO.salvar(professor);
     }
 
     public Professor consultarProfessor(String cpf) {
@@ -207,6 +231,7 @@ public class Sistema {
         existente.setDataContratacao(professorAtualizado.getDataContratacao());
         existente.setFormacaoAcademica(professorAtualizado.getFormacaoAcademica());
         existente.setQualificacoes(professorAtualizado.getQualificacoes());
+        if (persistenciaAtiva) professorDAO.salvar(existente);
     }
 
     public void removerProfessor(String cpf) {
@@ -221,6 +246,7 @@ public class Sistema {
             throw new RegraNegocioException("RN12: Não é possível remover o professor pois há histórico ativo (turmas ou aulas particulares vinculadas).");
         }
         professores.remove(prof);
+        if (persistenciaAtiva) professorDAO.excluir(cpf);
     }
 
     // ==========================================
@@ -237,6 +263,7 @@ public class Sistema {
             throw new RegraNegocioException("RN01: Já existe um aluno cadastrado com o CPF '" + aluno.getCpf() + "'.");
         }
         alunos.add(aluno);
+        if (persistenciaAtiva) alunoDAO.salvar(aluno);
     }
 
     public Aluno consultarAluno(String cpf) {
@@ -261,6 +288,7 @@ public class Sistema {
         existente.setTelefone(alunoAtualizado.getTelefone());
         existente.setEmail(alunoAtualizado.getEmail());
         existente.setInteresses(alunoAtualizado.getInteresses());
+        if (persistenciaAtiva) alunoDAO.salvar(existente);
     }
 
     public void removerAluno(String cpf) {
@@ -276,6 +304,7 @@ public class Sistema {
             throw new RegraNegocioException("RN12: Não é possível remover o aluno pois há registros históricos (matrículas, vendas ou aulas) vinculados.");
         }
         alunos.remove(aluno);
+        if (persistenciaAtiva) alunoDAO.excluir(cpf);
     }
 
     // ==========================================

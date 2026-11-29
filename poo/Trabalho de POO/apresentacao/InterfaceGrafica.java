@@ -28,29 +28,47 @@ import java.util.stream.Collectors;
  */
 public final class InterfaceGrafica {
 
-    private final Sistema sistema = new Sistema();
+    private final Sistema sistema;
     private final JFrame janela = new JFrame("Escola de Idiomas — Sistema de Gestão Acadêmica");
     private final CardLayout layoutConteudo = new CardLayout();
     private final JPanel painelConteudo = new JPanel(layoutConteudo);
     private final List<Runnable> atualizadores = new ArrayList<>();
-    private final JLabel lblStatus = new JLabel(" Sistema pronto.");
+    private final JLabel lblStatus = new JLabel(" Conectando ao PostgreSQL...");
     private final Map<String, JButton> botoesNavegacao = new LinkedHashMap<>();
     private String secaoAtiva = "dashboard";
 
     // Painel do Dashboard
     private JPanel painelDashboard;
 
-    private InterfaceGrafica() {
+    private InterfaceGrafica(Sistema sistema) {
+        this.sistema = sistema;
         UITheme.inicializarLookAndFeel();
         configurarJanela();
         construirInterface();
         atualizarTodasTabelas();
+        lblStatus.setText(" PostgreSQL conectado; dados carregados.");
     }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            InterfaceGrafica app = new InterfaceGrafica();
-            app.janela.setVisible(true);
+            try {
+                InterfaceGrafica app = new InterfaceGrafica(new Sistema(true));
+                app.janela.setVisible(true);
+            } catch (RuntimeException erro) {
+                String detalhe = erro.getMessage();
+                Throwable causa = erro;
+                while (causa.getCause() != null) {
+                    causa = causa.getCause();
+                    if (causa.getMessage() != null && !causa.getMessage().isBlank()) {
+                        detalhe = causa.getMessage();
+                    }
+                }
+                String mensagem = "Não foi possível conectar ao banco escola_idiomas.\n\n"
+                        + "Confira se o PostgreSQL está iniciado, se o schema.sql foi executado e se as variáveis "
+                        + "ESCOLA_DB_URL, ESCOLA_DB_USER e ESCOLA_DB_PASSWORD estão configuradas na execução do Eclipse."
+                        + (detalhe == null || detalhe.isBlank() ? "" : "\n\nDetalhe: " + detalhe);
+                JOptionPane.showMessageDialog(null, mensagem, "Falha ao conectar ao banco", JOptionPane.ERROR_MESSAGE);
+            }
         });
     }
 

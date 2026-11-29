@@ -1,4 +1,5 @@
 *.class
+#markwdown
 .md
 # Imagens
 *.png
@@ -10,3 +11,5 @@
 #no need to panick 
 # Workspace
 workspace/
+target/
+.env
