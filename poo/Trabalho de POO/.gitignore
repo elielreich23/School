@@ -1,6 +1,6 @@
 *.class
 #markwdown
-.md
+#.md
 # Imagens
 *.png
 *.jpg
